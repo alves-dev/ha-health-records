@@ -31,7 +31,7 @@ Copy `custom_components/health_records` into `<config>/custom_components/health_
 
 ## Using the panel
 
-Open **Health Records** from the sidebar. Create a dated record by selecting a person and category, then adding a title and optional details. Data is stored in `/config/.storage/health_records.db`. The current implementation supports record creation and recent-record browsing; editing, full history management, charts, imports, and exports are not yet implemented.
+Open **Health Records** from the sidebar. Create a dated record by selecting a person and category, then adding a title and optional details. Data is stored in `/config/.storage/health_records.db`. The panel currently supports record creation and recent-record browsing. The backend API also supports record updates and deletion, but the panel does not expose those actions yet. Full history management, charts, and import/restore remain to be implemented; the current JSON export is a developer-level raw data dump, not a validated backup workflow.
 
 The database is not encrypted. Protect Home Assistant configuration backups and host access. Export and backup features are planned; until then, include the database and SQLite sidecar files in consistent backups and stop Home Assistant before copying them. Deleting a record is permanent at the database level, but old backups may retain it.
 
