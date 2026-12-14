@@ -7,7 +7,7 @@ async def async_setup_entry(hass, entry):
     """Set up the single local database, panel, API, and sensor platform."""
     from homeassistant.components import panel_custom
     from homeassistant.components.http import StaticPathConfig
-    from homeassistant.helpers.entity_registry import async_track_entity_registry_updated_event
+    from homeassistant.helpers import entity_registry as er
     from .const import DOMAIN, DB_PATH, PLATFORMS
     from .database import Database
     from .services import RecordsService
@@ -37,10 +37,14 @@ async def async_setup_entry(hass, entry):
         async_register(hass)
         hass.data[f"{DOMAIN}_ws_registered"] = True
 
-    async def refresh(_event=None):
+    async def refresh(event):
+        entity_id = event.data.get("entity_id", "")
+        old_entity_id = event.data.get("old_entity_id", "")
+        if not entity_id.startswith("person.") and not old_entity_id.startswith("person."):
+            return
         await async_sync_persons(hass, db)
 
-    unsub = async_track_entity_registry_updated_event(hass, refresh)
+    unsub = hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, refresh)
     entry.async_on_unload(unsub)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

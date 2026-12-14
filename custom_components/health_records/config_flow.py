@@ -1,5 +1,6 @@
 """Config flow for Health Records."""
 
+import voluptuous as vol
 from homeassistant import config_entries
 from .const import DOMAIN
 
@@ -15,4 +16,4 @@ class HealthRecordsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._abort_if_unique_id_configured()
         if user_input is not None:
             return self.async_create_entry(title="Health Records", data={})
-        return self.async_show_form(step_id="user", data_schema={})
+        return self.async_show_form(step_id="user", data_schema=vol.Schema({}))
