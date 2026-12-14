@@ -1,0 +1,16 @@
+[project]
+name = "ha-health-records"
+version = "2026.12.0"
+requires-python = ">=3.12"
+dependencies = ["aiosqlite==0.21.0"]
+
+[dependency-groups]
+dev = ["pytest==8.4.2", "pytest-cov==7.0.0", "ruff==0.14.4"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

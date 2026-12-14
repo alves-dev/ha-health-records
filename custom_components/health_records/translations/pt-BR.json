@@ -1,0 +1,1 @@
+{"config":{"step":{"user":{"title":"Health Records","description":"Armazene o histórico familiar de saúde localmente no Home Assistant."}},"abort":{"single_instance_allowed":"Apenas uma instância é permitida."}}}
