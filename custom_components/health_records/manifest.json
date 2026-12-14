@@ -1,25 +1,26 @@
 {
   "domain": "health_records",
   "name": "Health Records",
-  "codeowners": [
-    "@alves-dev"
-  ],
-  "config_flow": true,
-  "documentation": "https://github.com/alves-dev/ha-health-records",
-  "integration_type": "service",
-  "iot_class": "local_push",
-  "requirements": [
-    "aiosqlite==0.21.0"
-  ],
-  "version": "2026.12.0",
-  "dependencies": [
-    "panel_custom"
-  ],
   "after_dependencies": [
     "person"
   ],
   "categories": [
     "health_wellbeing"
   ],
-  "homeassistant": "2026.11.0"
+  "codeowners": [
+    "@alves-dev"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "panel_custom"
+  ],
+  "documentation": "https://github.com/alves-dev/ha-health-records",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/alves-dev/ha-health-records/issues",
+  "requirements": [
+    "aiosqlite==0.21.0"
+  ],
+  "version": "2026.12.0"
 }
