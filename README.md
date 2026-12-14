@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="custom_components/health_records/brand/dark_logo.png">
+    <img src="custom_components/health_records/brand/logo.png" alt="Health Records" width="480">
+  </picture>
+</p>
+
 # Health Records
 
 ![Version](https://img.shields.io/badge/Version-2026.12.0-41BDF5?style=flat-square)
