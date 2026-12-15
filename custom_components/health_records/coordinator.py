@@ -10,13 +10,18 @@ async def async_sync_persons(hass, db):
     registry = er.async_get(hass)
     current = {}
     async with db.lock:
+        existing = {
+            row["ha_person_key"]: row["name"]
+            for row in await (await db.conn.execute("SELECT ha_person_key,name FROM persons")).fetchall()
+        }
         for ent in registry.entities.values():
             if ent.domain != "person" or ent.disabled:
                 continue
             state = hass.states.get(ent.entity_id)
-            if not state:
-                continue
-            current[ent.unique_id] = (ent.entity_id, state.name)
+            current[ent.unique_id] = (
+                ent.entity_id,
+                state.name if state else existing.get(ent.unique_id, ent.name or ent.entity_id),
+            )
         now = utcnow()
         for key, (entity_id, name) in current.items():
             await db.conn.execute(

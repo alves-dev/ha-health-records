@@ -59,6 +59,15 @@ def test_database_seeds_once_and_persists_records(tmp_path: Path):
         assert (await RecordsService(reopened).get_record(record["id"]))["references"][0][
             "url"
         ] == "https://example.com"
+        await RecordsService(reopened).delete_record(record["id"])
+        assert (await RecordsService(reopened).list_records({}))["total"] == 0
+        async with reopened.lock:
+            remaining = await (
+                await reopened.conn.execute(
+                    "SELECT count(*) FROM record_references WHERE record_id=?", (record["id"],)
+                )
+            ).fetchone()
+        assert remaining[0] == 0
         await reopened.close()
 
     asyncio.run(exercise())

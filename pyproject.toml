@@ -1,6 +1,6 @@
 [project]
 name = "ha-health-records"
-version = "2026.12.0"
+version = "2026.12.1"
 requires-python = ">=3.12"
 dependencies = ["aiosqlite==0.21.0"]
 
