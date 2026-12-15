@@ -2,6 +2,12 @@
 
 All user-relevant changes are documented in this file.
 
+## Unreleased
+
+### Changed
+
+- Redesigned category management with responsive cards, collapsible field lists, and field group and status details.
+
 ## [2026.12.1] - 2026-12-14
 
 ### Added

@@ -20,6 +20,10 @@ const ENGLISH = {
   "Mesclar sem sobrescrever": "Merge without overwriting", "Substituir todos os dados": "Replace all data",
   "Importar arquivo JSON": "Import JSON file", "Não informado": "Not provided", "Sim": "Yes", "Não": "No",
   "A partir de": "From date", "Até": "To date", "Categorias e campos": "Categories and fields",
+  "Organize categorias e defina os campos que aparecem ao criar ou editar um registro.": "Organize categories and define the fields shown when creating or editing a record.",
+  "Campos personalizados": "Custom fields", "Nenhum campo cadastrado.": "No fields yet.",
+  "campo": "field", "campos": "fields", "Arquivada": "Archived", "Arquivado": "Archived",
+  "Geral": "General", "Obrigatório": "Required", "Gráfico": "Chart", "Nenhuma tag cadastrada.": "No tags yet.",
 };
 
 class HealthRecordsPanel extends HTMLElement {
@@ -68,6 +72,22 @@ class HealthRecordsPanel extends HTMLElement {
         .date-filter input { color:var(--primary-text-color,#202d3a); font-weight:400 }
         .section-error { margin:12px 0; padding:12px; border-radius:10px; color:var(--error-color,#c62828); background:var(--card-background-color,#fff); border:1px solid var(--error-color,#c62828) }
         .field-editor { display:grid; gap:10px; margin-top:16px; padding:16px; border:1px solid var(--divider-color,#e2e8ee); border-radius:12px }
+        #category-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 480px),1fr)); gap:14px; margin:22px 0 30px; align-items:start }
+        .category-card { min-width:0; padding:20px }
+        .category-header, .category-field { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap }
+        .category-title { min-width:0; flex:1 1 180px; overflow-wrap:anywhere }
+        .category-title h3 { margin:0 0 6px; font-size:18px }
+        .category-title p { margin:0; font-size:13px }
+        .category-card .actions { flex-wrap:wrap; justify-content:flex-start }
+        .category-fields { margin-top:16px; border-top:1px solid var(--divider-color,#e2e8ee); padding-top:14px }
+        .category-fields summary { cursor:pointer; font-weight:600; padding:4px 0 }
+        .category-field { padding:12px 0; border-bottom:1px solid var(--divider-color,#e2e8ee) }
+        .category-field-info { flex:1 1 140px; min-width:0; overflow-wrap:anywhere }
+        .category-field-info strong { display:block; font-size:14px; margin:0 }
+        .category-field-info .muted { display:block; font-size:12px; margin-top:4px }
+        .category-field-actions { display:flex; flex-wrap:wrap; gap:6px }
+        .category-add-field { margin-top:14px }
+        .field-editor input[type=checkbox] { width:auto; min-height:0; margin-right:6px }
         input, select, textarea { width:100%; min-height:42px; padding:9px 12px; border:1px solid var(--divider-color,#e2e8ee); border-radius:10px; background:var(--card-background-color,#fff); color:var(--primary-text-color,#202d3a) }
         textarea { min-height:90px; resize:vertical }
         .panel { overflow:hidden }
@@ -289,7 +309,7 @@ class HealthRecordsPanel extends HTMLElement {
   async loadCategoriesView() {
     const section = this.views.categories;
     const all = await this.request("categories/list", {include_archived: true});
-    section.innerHTML = '<div class="section-head"><h2>Categorias e campos</h2><button id="create-category">+ Nova categoria</button></div><p class="muted">Organize categorias e defina os campos que aparecem ao criar ou editar um registro.</p><p id="category-error" class="section-error" role="alert" hidden></p><div id="category-cards" class="cards"></div><div class="section-head"><h2>Tags</h2></div><div id="tag-list" class="panel"></div>';
+    section.innerHTML = '<div class="section-head"><h2>Categorias e campos</h2><button id="create-category">+ Nova categoria</button></div><p class="muted">Organize categorias e defina os campos que aparecem ao criar ou editar um registro.</p><p id="category-error" class="section-error" role="alert" hidden></p><div id="category-cards"></div><div class="section-head"><h2>Tags</h2></div><div id="tag-list" class="panel"></div>';
     section.querySelector("#create-category").onclick = async () => {
       const name = window.prompt("Nome da categoria");
       if (!name) return;
@@ -300,10 +320,10 @@ class HealthRecordsPanel extends HTMLElement {
     for (const category of all.items) {
       const fields = await this.request("fields/list", {category_id: category.id, include_archived: true});
       const card = document.createElement("article");
-      card.className = "card";
+      card.className = "card category-card";
       card.dataset.categoryId = category.id;
-      card.innerHTML = `<h3>${escapeHtml(category.name)}${category.archived ? " · Arquivada" : ""}</h3><p class="muted">${fields.items.length} campo(s)</p><div class="actions"><button class="secondary small" data-action="rename">Editar</button><button class="secondary small" data-action="archive">${category.archived ? "Reativar" : "Arquivar"}</button><button class="danger small" data-action="delete">Excluir</button></div><hr><div class="field-list"></div><button class="secondary small" data-action="new-field">+ Campo</button>`;
-      card.querySelector(".field-list").innerHTML = fields.items.map((field) => `<div style="display:flex;justify-content:space-between;gap:8px;margin:8px 0"><span>${escapeHtml(field.name)}${field.archived ? " (arquivado)" : ""}</span><span><button class="secondary small" data-field="${escapeHtml(field.id)}" data-action="field-edit">Editar</button> <button class="secondary small" data-field="${escapeHtml(field.id)}" data-action="field-archive">${field.archived ? "Reativar" : "Arquivar"}</button> <button class="danger small" data-field="${escapeHtml(field.id)}" data-action="field-delete">Excluir</button></span></div>`).join("");
+      card.innerHTML = `<div class="category-header"><div class="category-title"><h3>${escapeHtml(category.name)}</h3><p class="muted">${fields.items.length} <span>${fields.items.length === 1 ? "campo" : "campos"}</span>${category.archived ? ' · <span>Arquivada</span>' : ""}</p>${category.description ? `<p class="muted">${escapeHtml(category.description)}</p>` : ""}</div><div class="actions"><button class="secondary small" data-action="rename">Editar</button><button class="secondary small" data-action="archive">${category.archived ? "Reativar" : "Arquivar"}</button><button class="danger small" data-action="delete">Excluir</button></div></div><details class="category-fields" ${fields.items.length ? "open" : ""}><summary>Campos personalizados</summary><div class="field-list"></div><button class="secondary small category-add-field" data-action="new-field">+ Campo</button></details>`;
+      card.querySelector(".field-list").innerHTML = fields.items.map((field) => `<div class="category-field"><div class="category-field-info"><strong>${escapeHtml(field.name)}</strong><span class="muted"><span>${escapeHtml(field.group_name || "Geral")}</span>${field.unit ? ` · ${escapeHtml(field.unit)}` : ""}${field.required ? ' · <span>Obrigatório</span>' : ""}${field.chart_enabled ? ' · <span>Gráfico</span>' : ""}${field.archived ? ' · <span>Arquivado</span>' : ""}</span></div><div class="category-field-actions"><button class="secondary small" data-field="${escapeHtml(field.id)}" data-action="field-edit">Editar</button><button class="secondary small" data-field="${escapeHtml(field.id)}" data-action="field-archive">${field.archived ? "Reativar" : "Arquivar"}</button><button class="danger small" data-field="${escapeHtml(field.id)}" data-action="field-delete">Excluir</button></div></div>`).join("") || '<p class="muted">Nenhum campo cadastrado.</p>';
       card.onclick = async (event) => {
         const button = event.target.closest("button[data-action]");
         if (!button) return;
