@@ -3,24 +3,36 @@
 from datetime import date
 from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
 from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from .const import DOMAIN
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
     svc = hass.data[DOMAIN][entry.entry_id]["service"]
-    async_add_entities(
-        [
-            HealthRecordSensor(svc, p, kind)
-            for p in await svc.persons()
-            for kind in ("total", "last")
-        ],
-        True,
-    )
+    data = hass.data[DOMAIN][entry.entry_id]
+    data["sensor_entities"] = {}
+    data["add_sensor_entities"] = async_add_entities
+    await async_sync_sensor_entities(svc, data)
+
+
+async def async_sync_sensor_entities(svc, data):
+    """Add new persons and remove archived persons without changing unique IDs."""
+    people = {p["id"]: p for p in await svc.persons()}
+    known = data["sensor_entities"]
+    for person_id in set(known) - set(people):
+        for entity in known.pop(person_id):
+            await entity.async_remove()
+    for person_id, person in people.items():
+        if person_id not in known:
+            entities = [HealthRecordSensor(svc, person, kind) for kind in ("total", "last")]
+            known[person_id] = entities
+            data["add_sensor_entities"](entities, True)
 
 
 class HealthRecordSensor(SensorEntity):
     _attr_entity_registry_enabled_default = False
     _attr_has_entity_name = True
+    _attr_should_poll = False
 
     def __init__(self, svc, person, kind):
         self.svc = svc
@@ -38,6 +50,15 @@ class HealthRecordSensor(SensorEntity):
     @property
     def native_value(self):
         return self._value
+
+    async def async_added_to_hass(self):
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                f"{DOMAIN}_records_changed",
+                lambda: self.schedule_update_ha_state(True),
+            )
+        )
 
     async def async_update(self):
         async with self.svc.db.lock:

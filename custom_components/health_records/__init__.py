@@ -18,16 +18,18 @@ async def async_setup_entry(hass, entry):
     service = RecordsService(db)
     await async_sync_persons(hass, db)
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {"db": db, "service": service}
+    frontend_dir = Path(__file__).parent / "frontend"
+    panel_js = frontend_dir / "health-records-panel.js"
     await hass.http.async_register_static_paths(
-        [StaticPathConfig("/health_records", str(Path(__file__).parent / "frontend"), True)]
+        [StaticPathConfig("/health_records", str(frontend_dir), False)]
     )
     await panel_custom.async_register_panel(
         hass,
         frontend_url_path="health-records",
-        webcomponent_name="health-records-panel",
+        webcomponent_name="health-records-panel-v2",
         sidebar_title="Health Records",
         sidebar_icon="mdi:heart-pulse",
-        module_url="/health_records/health-records-panel.js",
+        module_url=f"/health_records/health-records-panel.js?v={panel_js.stat().st_mtime_ns}",
         require_admin=True,
         trust_external=False,
     )
@@ -43,9 +45,19 @@ async def async_setup_entry(hass, entry):
         if not entity_id.startswith("person.") and not old_entity_id.startswith("person."):
             return
         await async_sync_persons(hass, db)
+        from .sensor import async_sync_sensor_entities
+        data = hass.data[DOMAIN].get(entry.entry_id)
+        if data and "sensor_entities" in data:
+            await async_sync_sensor_entities(service, data)
 
     unsub = hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, refresh)
     entry.async_on_unload(unsub)
+    async def refresh_state(event):
+        if event.data.get("entity_id", "").startswith("person."):
+            await async_sync_persons(hass, db)
+
+    state_unsub = hass.bus.async_listen("state_changed", refresh_state)
+    entry.async_on_unload(state_unsub)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

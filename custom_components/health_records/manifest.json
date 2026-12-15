@@ -22,5 +22,5 @@
   "requirements": [
     "aiosqlite==0.21.0"
   ],
-  "version": "2026.12.0"
+  "version": "2026.12.1"
 }
