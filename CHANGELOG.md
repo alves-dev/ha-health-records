@@ -8,6 +8,13 @@ All user-relevant changes are documented in this file.
 
 - Redesigned category management with responsive cards, collapsible field lists, and field group and status details.
 
+## [2026.12.2] - 2026-12-28
+
+### Changed
+
+- Clarified ophthalmology chart field selection with explicit OD/OE eye labels.
+- Added persistent point values, date labels on the X axis, and numeric values on the Y axis.
+
 ## [2026.12.1] - 2026-12-14
 
 ### Added

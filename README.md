@@ -7,7 +7,7 @@
 
 # Health Records
 
-![Version](https://img.shields.io/badge/Version-2026.12.1-41BDF5?style=flat-square)
+![Version](https://img.shields.io/badge/Version-2026.12.2-41BDF5?style=flat-square)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-41BDF5?logo=homeassistant)
 ![Marketplace](https://img.shields.io/badge/Marketplace-Custom%20Repository-18BC9C?style=flat-square)
 [![Quality Gate](https://sonar.alves-dev.com/api/project_badges/measure?project=ha-health-records&metric=alert_status)](https://sonar.alves-dev.com/dashboard?id=ha-health-records)
