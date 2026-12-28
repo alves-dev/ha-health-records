@@ -26,6 +26,13 @@ const ENGLISH = {
   "Geral": "General", "Obrigatório": "Required", "Gráfico": "Chart", "Nenhuma tag cadastrada.": "No tags yet.",
 };
 
+const describeFieldGroup = (groupName) => ({
+  OD: "OD (olho direito)",
+  OE: "OE (olho esquerdo)",
+}[groupName] || groupName || "Geral");
+
+const chartNumber = (value) => Number.isInteger(Number(value)) ? String(value) : Number(value).toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+
 class HealthRecordsPanel extends HTMLElement {
   set hass(value) {
     this._hass = value;
@@ -277,7 +284,11 @@ class HealthRecordsPanel extends HTMLElement {
     const updateFields = async () => {
       const category_id = section.querySelector("#chart-category").value;
       const fields = await this.request("fields/list", {category_id});
-      section.querySelector("#chart-field").innerHTML = fields.items.filter((f) => f.chart_enabled).map((f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)}${f.unit ? " (" + escapeHtml(f.unit) + ")" : ""}</option>`).join("");
+      section._chartFields = fields.items;
+      section.querySelector("#chart-field").innerHTML = fields.items.filter((f) => f.chart_enabled).map((f) => {
+        const group = describeFieldGroup(f.group_name);
+        return `<option value="${escapeHtml(f.id)}">${escapeHtml(group)} — ${escapeHtml(f.name)}${f.unit ? " (" + escapeHtml(f.unit) + ")" : ""}</option>`;
+      }).join("");
       await updateChart();
     };
     const updateChart = async () => {
@@ -290,12 +301,30 @@ class HealthRecordsPanel extends HTMLElement {
       const result = await this.request("charts/query", {person_id, category_id, field_ids: [field_id], from: section.querySelector("#chart-from").value, to: section.querySelector("#chart-to").value});
       const points = result.series[0].points;
       if (!points.length) { section.querySelector("#chart").textContent = "Ainda não há valores para este gráfico."; return; }
-      const values = points.map((p) => p.value);
-      const minimum = Math.min(...values);
-      const maximum = Math.max(...values);
+      const selectedField = section._chartFields?.find((field) => field.id === field_id);
+      const fieldLabel = selectedField
+        ? `${describeFieldGroup(selectedField.group_name)} — ${selectedField.name}`
+        : result.series[0].name;
+      const values = points.map((p) => Number(p.value));
+      const rawMinimum = Math.min(...values);
+      const rawMaximum = Math.max(...values);
+      const padding = (rawMaximum - rawMinimum || Math.max(Math.abs(rawMaximum), 1)) * 0.12;
+      const minimum = rawMinimum - padding;
+      const maximum = rawMaximum + padding;
       const range = maximum - minimum || 1;
-      const coordinates = points.map((p, index) => `${30 + index * 640 / Math.max(points.length - 1, 1)},${190 - (p.value - minimum) * 150 / range}`).join(" ");
-      section.querySelector("#chart").innerHTML = `<strong>${escapeHtml(result.series[0].name)} (${escapeHtml(result.series[0].unit || "")})</strong><svg viewBox="0 0 700 220" role="img" aria-label="Evolução dos valores" style="width:100%;max-height:260px"><polyline points="${coordinates}" fill="none" stroke="var(--primary-color,#03a9f4)" stroke-width="3"/>${points.map((p, index) => `<circle cx="${30 + index * 640 / Math.max(points.length - 1, 1)}" cy="${190 - (p.value - minimum) * 150 / range}" r="5" fill="var(--primary-color,#03a9f4)"><title>${escapeHtml(p.date)}: ${escapeHtml(p.value)}</title></circle>`).join("")}</svg><p class="muted">${escapeHtml(points[0].date)} — ${escapeHtml(points.at(-1).date)}</p>`;
+      const width = 760;
+      const height = 340;
+      const plot = {left: 64, right: 20, top: 42, bottom: 82};
+      const plotWidth = width - plot.left - plot.right;
+      const plotHeight = height - plot.top - plot.bottom;
+      const x = (index) => plot.left + index * plotWidth / Math.max(points.length - 1, 1);
+      const y = (value) => plot.top + (maximum - value) * plotHeight / range;
+      const ticks = Array.from({length: 5}, (_, index) => minimum + (maximum - minimum) * index / 4);
+      const coordinates = points.map((p, index) => `${x(index)},${y(Number(p.value))}`).join(" ");
+      const dates = points.map((p, index) => `<text x="${x(index)}" y="${height - plot.bottom + 18}" text-anchor="end" transform="rotate(-42 ${x(index)} ${height - plot.bottom + 18})" class="chart-axis">${escapeHtml(p.date)}</text>`).join("");
+      const yAxis = ticks.map((tick) => `<line x1="${plot.left}" x2="${width - plot.right}" y1="${y(tick)}" y2="${y(tick)}" class="chart-grid"/><text x="${plot.left - 10}" y="${y(tick) + 4}" text-anchor="end" class="chart-axis">${escapeHtml(chartNumber(tick))}</text>`).join("");
+      const pointsMarkup = points.map((p, index) => `<circle cx="${x(index)}" cy="${y(Number(p.value))}" r="5" fill="var(--primary-color,#03a9f4)"><title>${escapeHtml(p.date)}: ${escapeHtml(p.value)}</title></circle><text x="${x(index)}" y="${y(Number(p.value)) - 11}" text-anchor="middle" class="chart-value">${escapeHtml(chartNumber(p.value))}</text>`).join("");
+      section.querySelector("#chart").innerHTML = `<strong>${escapeHtml(fieldLabel)}${result.series[0].unit ? ` (${escapeHtml(result.series[0].unit)})` : ""}</strong><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Evolução dos valores por data" style="width:100%;max-height:380px"><style>.chart-grid{stroke:var(--divider-color,#d9e1e8);stroke-width:1}.chart-axis{fill:var(--secondary-text-color,#607080);font-size:11px}.chart-value{fill:var(--primary-text-color,#202d3a);font-size:11px;font-weight:700}</style>${yAxis}<line x1="${plot.left}" x2="${plot.left}" y1="${plot.top}" y2="${height - plot.bottom}" class="chart-grid"/><line x1="${plot.left}" x2="${width - plot.right}" y1="${height - plot.bottom}" y2="${height - plot.bottom}" class="chart-grid"/><polyline points="${coordinates}" fill="none" stroke="var(--primary-color,#03a9f4)" stroke-width="3"/>${pointsMarkup}${dates}<text x="${width / 2}" y="${height - 8}" text-anchor="middle" class="chart-axis">Data</text><text x="14" y="${height / 2}" text-anchor="middle" transform="rotate(-90 14 ${height / 2})" class="chart-axis">Valor${result.series[0].unit ? ` (${escapeHtml(result.series[0].unit)})` : ""}</text></svg><p class="muted">${escapeHtml(points[0].date)} — ${escapeHtml(points.at(-1).date)} · ${points.length} ponto(s)</p>`;
     };
     section.querySelector("#chart-person").onchange = updateChart;
     section.querySelector("#chart-category").onchange = updateFields;
